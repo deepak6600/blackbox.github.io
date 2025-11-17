@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en"> <!-- Language set to English -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Crypto Dashboard (Black Box API)</title>
+    <style>
+        /* Global Styles and Dark Theme (Full) */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        :root {
+            --bg-dark: #0d1117;
+            --bg-card: #161b22;
+            --border-color: #30363d;
+            --text-primary: #c9d1d9;
+            --text-secondary: #a0a8b3;
+            --color-blue: #58a6ff;
+            --color-green: #238636;
+            --color-red: #da3633;
+            --color-yellow: #fcd34d; /* Wait Signal Color */
+            --color-green-light: #4CAF50;
+            --color-red-light: #F44336;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 1rem;
+            min-height: 100vh;
+        }
+        
+        @media (min-width: 768px) {
+            body { padding: 2rem; }
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            flex-wrap: wrap; /* Allow wrapping on small screens */
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            gap: 1rem; /* Add gap for spacing */
+        }
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--color-blue);
+            margin: 0; /* Remove default margin */
+        }
+        @media (min-width: 768px) {
+             .header h1 { font-size: 1.875rem; }
+        }
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .user-id-display {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+        @media (min-width: 768px) {
+            .user-id-display { max-width: none; }
+        }
+
+        /* Card Base */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 0; /* Added for consistency */
+            margin-bottom: 1rem;
+            color: var(--color-blue);
+        }
+
+        /* Main Grid (Responsive) */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+        @media (min-width: 1024px) {
+            .main-content {
+                grid-template-columns: 2fr 1fr;
+            }
+        }
+
+        .left-column, .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Signal Container */
+        .signal-container { text-align: center; }
+        .signal-header {
+            display: flex;
+            flex-wrap: wrap; /* Wrap on small screens */
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+        .signal-header h2 { 
+            font-size: 1.125rem; 
+            font-weight: 600;
+            margin: 0;
+        }
+        .signal-header .price { 
+            font-size: 1.25rem; 
+            font-weight: 800; 
+            color: var(--color-yellow); 
+        }
+        @media (min-width: 640px) {
+             .signal-header h2 { font-size: 1.25rem; }
+             .signal-header .price { font-size: 1.5rem; }
+        }
+
+        .signal-stats {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (min-width: 768px) {
+            .signal-stats { grid-template-columns: repeat(3, 1fr); }
+        }
+        .signal-stats div {
+            background-color: rgba(13, 17, 23, 0.5);
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+        .signal-stats p:first-child { font-size: 0.875rem; color: var(--text-secondary); margin: 0; }
+        .signal-stats p:last-child { font-weight: 800; margin-top: 0.25rem; line-height: 1; margin: 0; }
+        
+        .signal-main { font-size: 3rem; }
+        .signal-action, .signal-prob { font-size: 2.25rem; }
+
+        /* Trade Plan Box */
+        .plan-box {
+            padding: 1rem;
+            border-radius: 8px;
+            background-color: rgba(13, 17, 23, 0.5);
+            margin-top: 1rem;
+        }
+        .plan-box h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            color: var(--color-blue);
+        }
+        .plan-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+        @media (min-width: 768px) {
+            .plan-details { grid-template-columns: repeat(4, 1fr); }
+        }
+        .plan-details div p:first-child { color: var(--text-secondary); margin: 0; }
+        .plan-details div p:last-child { font-weight: 700; margin-top: 0.125rem; margin-bottom: 0; }
+        .plan-entry { color: var(--color-yellow); }
+        .plan-sl { color: var(--color-red-light); }
+        .plan-tp { color: var(--color-green-light); }
+
+        /* Reasoning List */
+        .reasoning-list {
+            list-style-type: none; /* Changed from disc */
+            padding-left: 0; /* Changed from 1rem */
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin: 0;
+            text-align: left;
+        }
+        .reasoning-list li { margin-bottom: 0.25rem; }
+        /* Highlight for trap reasoning */
+        .reasoning-list li.trap {
+            color: var(--color-yellow);
+            font-weight: 600;
+        }
+
+        /* Trade Log Container */
+        .trade-log-wrapper {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .trade-log-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 80vh; /* Increased max-height */
+            padding-right: 8px;
+            scrollbar-width: thin;
+            scrollbar-color: #30363d #161b22;
+        }
+        .trade-log-container::-webkit-scrollbar { width: 8px; }
+        .trade-log-container::-webkit-scrollbar-track { background: var(--bg-card); }
+        .trade-log-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        .trade-log-container::-webkit-scrollbar-thumb:hover { background: #4e555e; }
+
+        .log-footer {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 1rem;
+        }
+        
+        /* Button Styles */
+        .btn-base {
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            border: none;
+            font-size: 0.875rem;
+            white-space: nowrap; /* Prevent button text wrapping */
+        }
+        .btn-refresh { background-color: #1f6feb; color: white; }
+        .btn-refresh:hover { background-color: #1a62cc; }
+        
+        .btn-notify { background-color: #374151; color: white; }
+        .btn-notify:hover { background-color: #4b5563; }
+        .btn-notify:disabled { background-color: #1f2937; color: #4b5563; cursor: not-allowed; }
+
+        .btn-save {
+            margin-top: 1.5rem;
+            width: 100%;
+            background-color: #f7931a; /* Bitcoin Orange */
+            color: #1f2937;
+            font-weight: 700;
+            padding: 0.75rem 1rem;
+        }
+        .btn-save:hover { background-color: #e58510; }
+
+        /* Performance Dashboard */
+        .performance-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            text-align: center;
+        }
+        .performance-dashboard div h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+        }
+        .performance-dashboard div p {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 0;
+        }
+        #win-rate { color: var(--color-green-light); }
+        #total-trades { color: var(--color-blue); }
+
+        /* Signal Colors and Animation */
+        .signal-buy { border-color: var(--color-green); }
+        .signal-sell { border-color: var(--color-red); }
+        .signal-wait { border-color: var(--color-yellow); }
+        
+        /* Added border-width for pulse */
+        .signal-buy-pulse { border: 2px solid var(--color-green); animation: pulse-buy 1.5s infinite; }
+        .signal-sell-pulse { border: 2px solid var(--color-red); animation: pulse-sell 1.5s infinite; }
+        .signal-wait-pulse { border: 2px solid var(--color-yellow); animation: pulse-wait 1.5s infinite; }
+
+        @keyframes pulse-buy {
+            0% { box-shadow: 0 0 0 0 rgba(35, 134, 54, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(35, 134, 54, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(35, 134, 54, 0); }
+        }
+        @keyframes pulse-sell {
+            0% { box-shadow: 0 0 0 0 rgba(218, 54, 51, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(218, 54, 51, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(218, 54, 51, 0); }
+        }
+        @keyframes pulse-wait {
+            0% { box-shadow: 0 0 0 0 rgba(252, 211, 77, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(252, 211, 77, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(252, 211, 77, 0); }
+        }
+
+        /* Trade Log History Items */
+        .trade-log-item {
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: border-color 0.15s;
+        }
+        .trade-log-item:hover { border-color: #4e555e; }
+        .trade-log-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.25rem;
+        }
+        .log-signal-tag {
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+        }
+        .log-date { font-size: 0.75rem; color: var(--text-secondary); }
+        .log-details { font-size: 0.75rem; color: var(--text-secondary); margin: 0; }
+        
+        /* Log status buttons */
+        .log-actions {
+            margin-top: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+        }
+        .btn-log {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        .btn-win { background-color: var(--color-green); color: white; }
+        .btn-win:hover { background-color: #1a6b28; }
+        .btn-loss { background-color: var(--color-red); color: white; }
+        .btn-loss:hover { background-color: #b02a28; }
+        .log-status {
+            margin-top: 0.75rem;
+            font-weight: 700;
+            font-size: 0.875rem;
+            margin: 0;
+        }
+        .status-win { color: var(--color-green-light); }
+        .status-loss { color: var(--color-red-light); }
+        
+        /* Log colors */
+        .log-buy-bg { background-color: rgba(35, 134, 54, 0.2); color: var(--color-green-light); }
+        .log-sell-bg { background-color: rgba(218, 54, 51, 0.2); color: var(--color-red-light); }
+        .log-wait-bg { background-color: rgba(252, 211, 77, 0.2); color: var(--color-yellow); }
+
+        /* Table Styles (Indicator, Pivot, Fib) */
+        .data-table-wrapper {
+            overflow-x: auto;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem; /* text-sm */
+        }
+        .data-table thead { background-color: rgba(13, 17, 23, 0.8); }
+        .data-table th {
+            padding: 0.5rem 1rem;
+            text-align: center;
+            font-weight: 500;
+            color: #9098a5;
+            text-transform: uppercase;
+        }
+        .data-table th:first-child { text-align: left; }
+        .data-table td {
+            padding: 0.75rem 1rem;
+            white-space: nowrap;
+            text-align: center;
+            border-bottom: 1px solid var(--bg-card); /* Lighter border */
+        }
+        .data-table td:first-child {
+            font-weight: 500;
+            color: var(--color-blue);
+            text-align: left;
+        }
+        .table-score-buy { color: var(--color-green-light); font-weight: 700; }
+        .table-score-sell { color: var(--color-red-light); font-weight: 700; }
+        .table-score-neutral { color: var(--text-secondary); }
+
+        .summary-cell-buy { background-color: #103c1b; }
+        .summary-cell-sell { background-color: #551d1c; }
+        .summary-cell-neutral { background-color: var(--bg-card); }
+        
+        /* Pivot/Fib Table Specific Colors */
+        .level-r { color: var(--color-red-light); }
+        .level-p { color: var(--color-yellow); }
+        .level-s { color: var(--color-green-light); }
+        
+        .log-details { /* General purpose text */
+             color: var(--text-secondary);
+             font-size: 0.875rem;
+        }
+        .log-details-small {
+            font-size: 0.75rem;
+            margin-top: 1rem;
+            color: var(--text-secondary);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(13, 17, 23, 0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 1rem;
+        }
+        .modal-content {
+            background-color: #1f2937;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            width: 100%;
+            border: 1px solid var(--border-color);
+        }
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            color: var(--color-blue);
+        }
+        .modal-message { color: var(--text-primary); margin-top: 0; margin-bottom: 1.5rem; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; }
+        .btn-modal-close { background-color: #4b5563; color: white; }
+        .btn-modal-close:hover { background-color: #374151; }
+        .btn-modal-ok { background-color: #1f6feb; color: white; }
+        .btn-modal-ok:hover { background-color: #1a62cc; }
+
+        /* --- NEW: Order Book Styles --- */
+        .order-book-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        .order-book-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 250px;
+            overflow: hidden;
+            font-family: 'Inter', monospace;
+            font-size: 0.875rem;
+        }
+        .order-book-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.25rem 0.5rem;
+            margin-bottom: 2px;
+            border-radius: 4px;
+            position: relative;
+        }
+        .ob-header {
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            padding: 0 0.5rem;
+        }
+        .ob-price { font-weight: 500; }
+        .ob-size { color: var(--text-secondary); }
+        
+        .ob-bid .ob-price { color: var(--color-green-light); }
+        .ob-ask .ob-price { color: var(--color-red-light); }
+        
+        .ob-bid-bg {
+            background: linear-gradient(to left, rgba(35, 134, 54, 0.2) 0%, rgba(35, 134, 54, 0.2) var(--bar-width, 0%), transparent var(--bar-width, 0%));
+        }
+        .ob-ask-bg {
+            background: linear-gradient(to right, rgba(218, 54, 51, 0.2) 0%, rgba(218, 54, 51, 0.2) var(--bar-width, 0%), transparent var(--bar-width, 0%));
+        }
+        
+        /* --- NEW: Whale Log Styles --- */
+        .whale-log-container {
+            max-height: 400px; 
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #30363d #161b22;
+        }
+        .whale-log-container::-webkit-scrollbar { width: 8px; }
+        .whale-log-container::-webkit-scrollbar-track { background: var(--bg-card); }
+        .whale-log-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        .whale-log-container::-webkit-scrollbar-thumb:hover { background: #4e555e; }
+        
+        .whale-log-item {
+            font-family: 'Inter', monospace;
+            font-size: 0.875rem;
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+        }
+        .whale-buy { background-color: rgba(35, 134, 54, 0.2); color: var(--color-green-light); }
+        .whale-sell { background-color: rgba(218, 54, 51, 0.2); color: var(--color-red-light); }
+        .whale-log-item span { font-weight: 600; }
+
+        /* Price Flash Animation */
+        .flash-green {
+            animation: flash-green 0.7s ease-out;
+        }
+        .flash-red {
+            animation: flash-red 0.7s ease-out;
+        }
+        @keyframes flash-green {
+            0% { color: var(--color-green-light); transform: scale(1.05); }
+            100% { color: var(--color-yellow); transform: scale(1); }
+        }
+        @keyframes flash-red {
+            0% { color: var(--color-red-light); transform: scale(1.05); }
+            100% { color: var(--color-yellow); transform: scale(1); }
+        }
+        
+    </style>
+    
+</head>
+<body>
+    
+    <!-- Alert Sound (hidden) -->
+    <audio id="alert-sound" src="data:audio/mpeg;base64,SUQzBAAAAAAAI1RTSEUAAAADYWFjMmZpbGV0eXBlbmNvZGVyAQAAAExhdmY1OC4yMC4xMDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8QjAAABGJJJgB3H9Ff5/fR/5/+///+XX/w+OztXVpa/////+iYgIC7u7u7u7u7u7u7u7u7u7u7u7sAAADu7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7ur9EREREfN3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3D3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3F/6a4gBgBf/AGgCGQd/AcI/8P6/8P///+f////7W1tb////+pCQkREREQAAAAAAAAAAAAFBVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVXA0AAAAAAAAAAAAAAA//8AAAAA8EfgAf8AM/8A/wA//8AD//4f//4P//5///j///P//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5///z///n///P//+f//8///5MovingEZpZ3AQkDbvAATVVAATVVAATVVAdjust/8DAAAAAAAABwAAAAAAAAAAAAAAdTA=" preload="none"></audio>
+
+    <!-- Header and User ID -->
+    <header class="header">
+        <h1>₿ Advanced AI Crypto Trading Assistant (Black Box)</h1>
+        <div class="header-controls">
+            <p id="user-id-display" class="user-id-display">User loading...</p>
+            <button id="enable-notifications-btn" class="btn-base btn-notify">
+                🔔 Enable Notifications
+            </button>
+            <button id="refresh-btn" class="btn-base btn-refresh">
+                🔁 Refresh Signal
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        
+        <!-- Left Column: AI Signal & Analysis -->
+        <div class="left-column">
+            
+            <!-- AI Signal Result -->
+            <div id="signal-container" class="card signal-container">
+                <div class="signal-header">
+                    <h2>Current BTC Price (USDT):</h2>
+                    <span id="current-price" class="price">Loading...</span>
+                </div>
+
+                <div class="signal-stats">
+                    <div>
+                        <p>AI Main Signal</p>
+                        <p id="main-signal" class="signal-main">...</p>
+                    </div>
+                    <div>
+                        <p>Action</p>
+                        <p id="signal-action" class="signal-action">...</p>
+                    </div>
+                    <div>
+                        <p>Win Probability</p>
+                        <p id="win-probability" class="signal-prob">...</p>
+                    </div>
+                </div>
+
+                <div class="plan-box">
+                    <h3>AI Suggested Trade Plan</h3>
+                    <div class="plan-details">
+                        <div><p>Entry</p><p id="plan-entry" class="plan-entry">N/A</p></div>
+                        <div><p>Stop-Loss (SL)</p><p id="plan-sl" class="plan-sl">N/A</p></div>
+                        <div><p>Take-Profit (TP)</p><p id="plan-tp" class="plan-tp">N/A</p></div>
+                        <div><p>Risk/Reward (R:R)</p><p id="plan-rr">N/A</p></div>
+                    </div>
+                </div>
+
+                <button id="save-log-btn" class="btn-base btn-save">
+                    💾 Save This Signal to Trade Log
+                </button>
+            </div>
+            
+            <!-- Trading Performance Dashboard -->
+            <div class="card">
+                <h3 class="card-title" style="color: #93c5fd;">📈 Trading Performance (Win/Loss)</h3>
+                <div class="performance-dashboard">
+                    <div>
+                        <h4>Total Trades</h4>
+                        <p id="total-trades">0</p>
+                    </div>
+                     <div>
+                        <h4>Win Rate</h4>
+                        <p id="win-rate">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Pivot Points -->
+            <div class="card">
+                <h3 class="card-title" style="color: #93c5fd;">🎯 Daily Pivot Points (S/R)</h3>
+                <div id="pivot-points-table">
+                    <p class="log-details text-center">Loading...</p>
+                </div>
+            </div>
+            
+             <!-- Fibonacci Retracement -->
+            <div class="card">
+                <h3 class="card-title" style="color: #93c5fd;">🌀 Fibonacci Levels (Daily S/R)</h3>
+                <div id="fibonacci-table">
+                    <p class="log-details text-center">Loading...</p>
+                </div>
+            </div>
+
+
+            <!-- Detailed Analysis and Reasoning -->
+            <div class="card">
+                <h3 class="card-title" style="color: #93c5fd;">AI Analysis Reasoning</h3>
+                <ul id="reasoning-list" class="reasoning-list">
+                    <li class="log-details">Loading analysis...</li>
+                </ul>
+            </div>
+
+            <!-- Indicator Summary Table -->
+            <div class="card">
+                <h3 class="card-title" style="color: #93c5fd;">⏱️ Multi-Timeframe Indicator Summary (1m to 1h)</h3>
+                <div id="indicator-summary-table">
+                    <p class="log-details text-center">Loading indicators...</p>
+                </div>
+                 <p class="log-details-small">Scoring: Based on RSI, MA, Trend, FVG, MACD, and BB.</p>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Trade Log, Order Book, Whales -->
+        <div class="right-column">
+        
+            <!-- NEW: Black Box API Order Book -->
+            <div class="card">
+                <h3 class="card-title" style="color: #93c5fd;">📚 Live Order Book (Black Box API)</h3>
+                <div class="order-book-container">
+                    <!-- Asks (Sells) -->
+                    <div>
+                        <div class="ob-header">ASKS (SELLS)</div>
+                        <ul id="order-book-asks" class="order-book-list">
+                            <li class="log-details">Loading...</li>
+                        </ul>
+                    </div>
+                    <!-- Bids (Buys) -->
+                    <div>
+                        <div class="ob-header">BIDS (BUYS)</div>
+                        <ul id="order-book-bids" class="order-book-list">
+                            <li class="log-details">Loading...</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- NEW: Black Box API Whale Activity -->
+            <div class="card">
+                <h3 class="card-title" style="color: #93c5fd;">🐋 Whale Activity (Black Box API) ( > $100k)</h3>
+                <div id="whale-log-container" class="whale-log-container">
+                    <p class="log-details text-center">Waiting for large trades...</p>
+                </div>
+            </div>
+
+            <!-- Trade Log History -->
+            <div class="card trade-log-wrapper">
+                <h3 class="card-title" style="color: #93c5fd;">📊 Trade Logs (from Firebase)</h3>
+                <div id="trade-log-history" class="trade-log-container">
+                    <p class="log-details text-center">Loading logs...</p>
+                </div>
+                <p class="log-footer">Your data is secured in Firebase Firestore.</p>
+            </div>
+            
+        </div>
+    </main>
+	
+
+    <!-- Custom Modal Structure -->
+    <div id="custom-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h4 id="modal-title" class="modal-title">Title</h4>
+            <p id="modal-message" class="modal-message">Message</p>
+            <div class="modal-actions">
+                <button id="modal-close-btn" class="btn-base btn-modal-close">Close</button>
+                <button id="modal-ok-btn" class="btn-base btn-modal-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 
+      ****************************************************************
+      ** SCRIPT MOVED HERE (END OF BODY) TO FIX LOADING ERROR **
+      ****************************************************************
+    -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, updateDoc, onSnapshot, collection, query, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Configuration (from Canvas) ---
+        // This ensures the app can run outside canvas (with default values)
+        const firebaseConfigStr = typeof __firebase_config !== 'undefined' ? __firebase_config : '{}';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-crypto-app';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let firebaseConfig = {};
+        let db, auth; // Declare db and auth here
+        let userId = 'loading';
+        
+        // Global variables
+        const ALL_INTERVALS = ['1m', '3m', '5m', '15m', '30m', '1h'];
+        let pivotLevels = {};
+        let fibLevels = {};
+        let lastKnownSignal = 'WAIT'; // For notification alert
+        let notificationPermission = 'default'; // For notification alert
+        let lastPrice = 0; // For price flash
+        let binanceSocket; // Main Binance WebSocket
+        let maxOrderbookSize = 0; // For OB visualization
+
+        // --- Firebase Initialization and Authentication ---
+        try {
+            firebaseConfig = JSON.parse(firebaseConfigStr);
+            // Only initialize if config is not empty
+            if (firebaseConfig.apiKey) {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                setLogLevel('debug'); // For debugging
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        document.getElementById('user-id-display').textContent = `User ID: ${userId}`;
+                        fetchTradeLogs(); // Fetch logs *after* user is confirmed
+                    } else {
+                        // If no user, sign in with token or anonymously
+                        authenticateUser();
+                    }
+                });
+            } else {
+                throw new Error("Firebase config is missing or empty.");
+            }
+        } catch (e) {
+            console.error("Firebase initialization error:", e);
+            showModal("Firebase Error", "Failed to connect to the database. Trade logging will be disabled.");
+            // Disable save button if Firebase fails
+            const saveBtn = document.getElementById('save-log-btn');
+            if(saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = "Log Saving Disabled";
+            }
+        }
+
+        async function authenticateUser() {
+             try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                    console.log("Signed in with custom token.");
+                } else {
+                    await signInAnonymously(auth);
+                    console.log("Signed in anonymously.");
+                }
+            } catch (error) {
+                console.error("Firebase sign-in error:", error);
+                document.getElementById('user-id-display').textContent = "Auth Failed";
+            }
+        }
+        
+        
+        // --- Combined Binance WebSocket ---
+        function connectBinanceSocket() {
+            if (binanceSocket) {
+                binanceSocket.close();
+            }
+            
+            // Single connection for multiple streams
+            // This is the actual Binance endpoint, but the UI will show "Black Box API"
+            binanceSocket = new WebSocket('wss://stream.binance.com:9443/stream?streams=btcusdt@trade/btcusdt@aggTrade/btcusdt@depth10@100ms');
+
+            binanceSocket.onopen = () => {
+                console.log("Black Box API WebSocket (Trade, AggTrade, Depth) connected.");
+            };
+
+            binanceSocket.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                const stream = message.stream;
+                const data = message.data;
+
+                if (stream === 'btcusdt@trade') {
+                    handleBinanceTrade(data);
+                } else if (stream === 'btcusdt@aggTrade') {
+                    handleBinanceAggTrade(data);
+                } else if (stream === 'btcusdt@depth10@100ms') {
+                    handleBinanceOrderBook(data);
+                }
+            };
+
+            binanceSocket.onerror = (error) => {
+                console.error("Black Box API WebSocket Error:", error);
+                showModal("Black Box API Error", "Real-time data connection failed. Retrying in 5 seconds.");
+            };
+
+            binanceSocket.onclose = () => {
+                console.log("Black Box API WebSocket closed. Reconnecting...");
+                setTimeout(connectBinanceSocket, 5000); // 5-second retry
+            };
+        }
+        
+        // --- WebSocket Handlers ---
+        
+        // 1. Live Price Handler
+        function handleBinanceTrade(trade) {
+            const price = parseFloat(trade.p);
+            const priceEl = document.getElementById('current-price');
+            if (priceEl) { // Check if element exists
+                priceEl.textContent = `${price.toFixed(2)} USDT`;
+                
+                // Price flash animation
+                if (lastPrice > 0) {
+                    if (price > lastPrice) {
+                        priceEl.classList.remove('flash-red');
+                        priceEl.classList.add('flash-green');
+                    } else if (price < lastPrice) {
+                        priceEl.classList.remove('flash-green');
+                        priceEl.classList.add('flash-red');
+                    }
+                    // Remove class after animation finishes
+                    setTimeout(() => {
+                        priceEl.classList.remove('flash-green', 'flash-red');
+                    }, 700);
+                }
+                lastPrice = price; // Update last price
+            }
+        }
+        
+        // 2. Whale Activity Handler
+        function handleBinanceAggTrade(trade) {
+            const sizeUSD = parseFloat(trade.q) * parseFloat(trade.p);
+            const whaleThreshold = 100000; // $100k
+            
+            if (sizeUSD >= whaleThreshold) {
+                const isBuy = trade.m === false; // 'm' = isMaker, if false, it's a taker (aggressor)
+                const price = parseFloat(trade.p).toFixed(2);
+                const sizeFormatted = Math.round(sizeUSD).toLocaleString('en-US');
+                const time = new Date(trade.T).toLocaleTimeString('en-US');
+                
+                const logContainer = document.getElementById('whale-log-container');
+                if (logContainer) { // Check if element exists
+                    const logItem = document.createElement('div');
+                    logItem.className = `whale-log-item ${isBuy ? 'whale-buy' : 'whale-sell'}`;
+                    logItem.innerHTML = `
+                        <strong>${isBuy ? 'BUY' : 'SELL'}</strong> | <span>$${sizeFormatted}</span> | @ ${price} | ${time}
+                    `;
+                    
+                    // Add to top and limit logs
+                    logContainer.prepend(logItem);
+                    if (logContainer.children.length > 50) {
+                        logContainer.removeChild(logContainer.lastChild);
+                    }
+                    
+                    // Play sound
+                    const alertSound = document.getElementById('alert-sound');
+                    if (alertSound) {
+                        alertSound.play().catch(e => console.warn("Whale sound play failed:", e));
+                    }
+                }
+            }
+        }
+        
+        // 3. Order Book Handler
+        function handleBinanceOrderBook(data) {
+            const bids = data.bids.slice(0, 7); // Top 7 bids
+            const asks = data.asks.slice(0, 7); // Top 7 asks
+            
+            const bidList = document.getElementById('order-book-bids');
+            const askList = document.getElementById('order-book-asks');
+
+            if (bidList && askList) { // Check if elements exist
+                bidList.innerHTML = '';
+                askList.innerHTML = '';
+                
+                // Find max size for visualization
+                let allSizes = [...bids.map(b => parseFloat(b[1])), ...asks.map(a => parseFloat(a[1]))];
+                maxOrderbookSize = Math.max(...allSizes);
+                
+                // Populate Bids
+                bids.forEach(bid => {
+                    const price = parseFloat(bid[0]).toFixed(2);
+                    const size = parseFloat(bid[1]).toFixed(3);
+                    const percent = (size / maxOrderbookSize) * 100;
+                    
+                    bidList.innerHTML += `
+                        <li class="ob-bid ob-bid-bg" style="--bar-width: ${percent}%;">
+                            <span class="ob-price">${price}</span>
+                            <span class="ob-size">${size}</span>
+                        </li>
+                    `;
+                });
+                
+                // Populate Asks (reverse for correct visual order)
+                asks.reverse().forEach(ask => {
+                    const price = parseFloat(ask[0]).toFixed(2);
+                    const size = parseFloat(ask[1]).toFixed(3);
+                    const percent = (size / maxOrderbookSize) * 100;
+
+                    askList.innerHTML += `
+                        <li class="ob-ask ob-ask-bg" style="--bar-width: ${percent}%;">
+                            <span class="ob-price">${price}</span>
+                            <span class="ob-size">${size}</span>
+                        </li>
+                    `;
+                });
+            }
+        }
+        
+
+        // --- Notification Functions ---
+        function requestNotificationPermission() {
+            const btn = document.getElementById('enable-notifications-btn');
+            if (!('Notification' in window)) {
+                showModal('Unsupported', 'This browser does not support desktop notification.');
+                if (btn) btn.disabled = true;
+                return;
+            }
+
+            Notification.requestPermission().then(function (permission) {
+                notificationPermission = permission;
+                if (permission === 'granted') {
+                    if (btn) {
+                        btn.textContent = '✔️ Notifications Enabled';
+                        btn.disabled = true;
+                    }
+                    showNotification('Notifications Enabled!', 'You will now receive new signal and whale alerts.');
+                } else {
+                    if (btn) {
+                        btn.textContent = '🔔 Enable Notifications';
+                        btn.disabled = false;
+                    }
+                }
+            });
+        }
+        
+        function showNotification(title, body) {
+            if (notificationPermission !== 'granted') {
+                return; // Permission not granted
+            }
+            
+            new Notification(title, {
+                body: body,
+                icon: 'https://placehold.co/96x96/f7931a/000000?text=BTC' // Simple BTC icon placeholder
+            });
+            
+            // Play sound
+            const sound = document.getElementById('alert-sound');
+            if (sound) {
+                sound.play().catch(e => console.log("Sound play failed:", e));
+            }
+        }
+
+        // --- News functions are removed ---
+
+
+        // --- API Utility (Exponential Backoff) ---
+        async function fetchWithRetries(url, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    return await response.json();
+                } catch (error) {
+                    if (i === retries - 1) {
+                        console.error(`Failed to fetch ${url} after ${retries} attempts.`, error);
+                        return null; // Return null on final failure
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay * (2 ** i)));
+                }
+            }
+        }
+
+        // --- Live Data Fetcher (REST for Indicators) ---
+        async function fetchBinanceKlines(interval, limit = 200) {
+            const symbol = 'BTCUSDT';
+            // This is the actual Binance endpoint
+            const apiUrl = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+
+            try {
+                const klines = await fetchWithRetries(apiUrl);
+                if (!klines) return null; // Handle fetch failure
+                
+                return klines.map(k => ({
+                    time: k[0],
+                    open: parseFloat(k[1]),
+                    high: parseFloat(k[2]),
+                    low: parseFloat(k[3]),
+                    close: parseFloat(k[4]),
+                    volume: parseFloat(k[5]),
+                }));
+            } catch (error) {
+                console.error(`Black Box API data fetch failed for interval ${interval}:`, error);
+                showModal('Data Error', `Could not fetch live data from Black Box API (${interval}).`);
+                return null; 
+            }
+        }
+
+
+        // --- Technical Analysis (TA) Helper Functions ---
+        
+        // Simple Moving Average (SMA) - Helper for BB
+        function calculateSMA(data, period) {
+            if (!data || data.length < period) return null;
+            const closes = data.map(d => d.close);
+            let sum = 0;
+            for (let i = data.length - period; i < data.length; i++) {
+                sum += closes[i];
+            }
+            return sum / period;
+        }
+        
+        // Standard Deviation - Helper for BB
+        function calculateStdDev(data, period) {
+            if (!data || data.length < period) return null;
+            const closes = data.slice(-period).map(d => d.close);
+            const mean = closes.reduce((a, b) => a + b, 0) / period;
+            const variance = closes.map(c => (c - mean) ** 2).reduce((a, b) => a + b, 0) / period;
+            return Math.sqrt(variance);
+        }
+
+        // Bollinger Bands (BB)
+        function calculateBollingerBands(data, period = 20, stdDev = 2) {
+            if (!data || data.length < period) return null;
+            const middle = calculateSMA(data, period);
+            const std = calculateStdDev(data, period);
+            if (middle === null || std === null) return null;
+            
+            const upper = middle + (std * stdDev);
+            const lower = middle - (std * stdDev);
+            const latestPrice = data[data.length - 1].close;
+
+            let signal = 'Neutral';
+            if (latestPrice > upper) signal = 'Overbought'; // Sell signal
+            if (latestPrice < lower) signal = 'Oversold'; // Buy signal
+            
+            return { middle, upper, lower, signal };
+        }
+
+        // Exponential Moving Average (EMA)
+        function calculateEMA(data, period) {
+            if (!data || data.length < period) return null;
+            const closes = data.map(d => d.close);
+            let multiplier = 2 / (period + 1);
+            let ema = closes.slice(0, period).reduce((a, b) => a + b, 0) / period; // Start with SMA
+            
+            for (let i = period; i < closes.length; i++) {
+                ema = (closes[i] - ema) * multiplier + ema;
+            }
+            return ema;
+        }
+
+        // MACD
+        function calculateMACD(data, shortPeriod = 12, longPeriod = 26, signalPeriod = 9) {
+            if (!data || data.length < longPeriod + signalPeriod) return null; // Need enough data
+            const closes = data.map(d => d.close);
+            
+            // Calculate EMAs for all data points to get MACD line
+            let emaShortHistory = [];
+            let emaLongHistory = [];
+            
+            const shortMultiplier = 2 / (shortPeriod + 1);
+            const longMultiplier = 2 / (longPeriod + 1);
+            
+            // Initialize EMAs
+            let emaShort = closes.slice(0, shortPeriod).reduce((a, b) => a + b, 0) / shortPeriod;
+            let emaLong = closes.slice(0, longPeriod).reduce((a, b) => a + b, 0) / longPeriod;
+            
+            emaShortHistory.push(emaShort); // Push initial SMA
+            emaLongHistory.push(emaLong); // Push initial SMA
+
+            for(let i = shortPeriod; i < closes.length; i++) {
+                emaShort = (closes[i] - emaShort) * shortMultiplier + emaShort;
+                emaShortHistory.push(emaShort);
+            }
+             for(let i = longPeriod; i < closes.length; i++) {
+                emaLong = (closes[i] - emaLong) * longMultiplier + emaLong;
+                emaLongHistory.push(emaLong);
+            }
+            
+            // Align histories
+            const alignedEmaShort = emaShortHistory.slice(emaShortHistory.length - emaLongHistory.length);
+            let macdHistory = [];
+            
+            for(let i = 0; i < emaLongHistory.length; i++) {
+                macdHistory.push(alignedEmaShort[i] - emaLongHistory[i]);
+            }
+
+            if(macdHistory.length < signalPeriod) return null;
+
+            // Calculate Signal Line (EMA of MACD)
+            const signalMultiplier = 2 / (signalPeriod + 1);
+            let signalLine = macdHistory.slice(0, signalPeriod).reduce((a, b) => a + b, 0) / signalPeriod; // SMA start
+            
+            let signalLineHistory = [signalLine];
+            for(let i = signalPeriod; i < macdHistory.length; i++) {
+                signalLine = (macdHistory[i] - signalLine) * signalMultiplier + signalLine;
+                signalLineHistory.push(signalLine);
+            }
+            
+            const macdLine = macdHistory[macdHistory.length - 1];
+            const prevMacd = macdHistory[macdHistory.length - 2];
+            const prevSignal = signalLineHistory[signalLineHistory.length - 2];
+            
+            let signal = 'Neutral';
+            if (prevMacd < prevSignal && macdLine > signalLine) {
+                signal = 'Bullish Cross'; // Buy
+            } else if (prevMacd > prevSignal && macdLine < signalLine) {
+                signal = 'Bearish Cross'; // Sell
+            }
+
+            return { signal };
+        }
+
+
+        // RSI
+        function calculateRSI(data, period = 14) {
+            if (!data || data.length < period + 1) return null;
+            let changes = [];
+            for (let i = 1; i < data.length; i++) {
+                changes.push(data[i].close - data[i-1].close);
+            }
+            
+            if (changes.length < period) return null; // Not enough data
+            
+            let gains = changes.map(c => c > 0 ? c : 0);
+            let losses = changes.map(c => c < 0 ? Math.abs(c) : 0);
+            
+            let avgGain = gains.slice(0, period).reduce((a, b) => a + b, 0) / period;
+            let avgLoss = losses.slice(0, period).reduce((a, b) => a + b, 0) / period;
+            
+            for (let i = period; i < changes.length; i++) {
+                avgGain = (avgGain * (period - 1) + gains[i]) / period;
+                avgLoss = (avgLoss * (period - 1) + losses[i]) / period;
+            }
+            
+            if (avgLoss === 0) return 100; // All gains
+            const RS = avgGain / avgLoss;
+            return 100 - (100 / (1 + RS));
+        }
+
+        // FVG (Fair Value Gap)
+        function checkFVG(data) {
+            if (!data || data.length < 3) return { exists: false, type: 'Neutral' };
+            const c1 = data[data.length - 3];
+            const c3 = data[data.length - 1];
+            if (c1.high < c3.low) {
+                return { exists: true, type: 'Bullish' }; // Buy Signal
+            }
+            if (c3.high < c1.low) {
+                 return { exists: true, type: 'Bearish' }; // Sell Signal
+            }
+            return { exists: false, type: 'Neutral' };
+        }
+
+        // Daily Pivot Points
+        function calculatePivots(dailyData) {
+            if (!dailyData || dailyData.length < 2) return {}; // Need previous day
+            const prevDay = dailyData[dailyData.length - 2];
+            const H = prevDay.high;
+            const L = prevDay.low;
+            const C = prevDay.close;
+            
+            const P = (H + L + C) / 3;
+            const R1 = (2 * P) - L;
+            const S1 = (2 * P) - H;
+            const R2 = P + (H - L);
+            const S2 = P - (H - L);
+            const R3 = H + 2 * (P - L);
+            const S3 = L - 2 * (H - P);
+            
+            pivotLevels = { R3, R2, R1, P, S1, S2, S3 }; // Store globally
+            return pivotLevels;
+        }
+        
+        // Fibonacci Retracement (based on previous day's range)
+        function calculateFibonacci(dailyData) {
+             if (!dailyData || dailyData.length < 2) return {};
+            const prevDay = dailyData[dailyData.length - 2];
+            const H = prevDay.high;
+            const L = prevDay.low;
+            
+            const levels = {
+                'Level 0% (High)': H,
+                'Level 23.6%': H - (H - L) * 0.236,
+                'Level 38.2%': H - (H - L) * 0.382,
+                'Level 50%': H - (H - L) * 0.5,
+                'Level 61.8%': H - (H - L) * 0.618,
+                'Level 78.6%': H - (H - L) * 0.786,
+                'Level 100% (Low)': L,
+            };
+            
+            fibLevels = {
+                resistance: [H, H - (H - L) * 0.236, H - (H - L) * 0.382, H - (H - L) * 0.5],
+                support: [H - (H - L) * 0.5, H - (H - L) * 0.618, H - (H - L) * 0.786, L]
+            };
+            
+            return levels;
+        }
+        
+        // Helper to find nearest S/R level for TP/SL
+        function findNearestLevel(price, type, pivots, fibs) {
+            let levels = [];
+            
+            // Check if pivots and fibs are populated
+            const pivotValues = Object.values(pivots);
+            const fibSupport = fibs.support ? Object.values(fibs.support) : [];
+            const fibResistance = fibs.resistance ? Object.values(fibs.resistance) : [];
+
+            if (type === 'support') {
+                levels = [
+                    ...pivotValues.filter(p => p < price),
+                    ...fibSupport.filter(f => f < price)
+                ];
+                if (levels.length === 0) return price * 0.995; // Fallback SL 0.5%
+                return Math.max(...levels);
+            } else { // resistance
+                levels = [
+                    ...pivotValues.filter(p => p > price),
+                    ...fibResistance.filter(f => f > price)
+                ];
+                if (levels.length === 0) return price * 1.005; // Fallback TP 0.5%
+                return Math.min(...levels);
+            }
+        }
+
+        // --- AI/Smart Signal Generation Logic ---
+        async function generateSmartSignal() {
+            // Fetch all required klines data concurrently
+            const klinesPromises = [
+                ...ALL_INTERVALS.map(interval => fetchBinanceKlines(interval)),
+                fetchBinanceKlines('1d', 2) // Fetch 2 days for previous day's data
+            ];
+            const klinesResults = await Promise.all(klinesPromises);
+
+            const allData = {};
+            ALL_INTERVALS.forEach((interval, index) => {
+                allData[interval] = klinesResults[index];
+            });
+            const dailyData = klinesResults[klinesResults.length - 1];
+
+            const data5m = allData['5m'];
+            if (!data5m || data5m.length === 0) {
+                console.error("5m data not available.");
+                return null;
+            }
+            // Use live price from WebSocket if available, else fallback to klines
+            const latestPrice = lastPrice > 0 ? lastPrice : data5m[data5m.length - 1].close;
+
+            const pivots = calculatePivots(dailyData);
+            const fibs = calculateFibonacci(dailyData);
+
+            // 1. Calculate Indicators for all Timeframes (TF)
+            const analysis = {};
+            let globalBuyScore = 0;
+            let globalSellScore = 0;
+            let reasoning = [];
+            
+            const weights = { '1m': 0.5, '3m': 0.5, '5m': 1, '15m': 1.5, '30m': 2, '1h': 3 };
+
+            for (const tf of ALL_INTERVALS) {
+                const data = allData[tf];
+                const weight = weights[tf];
+                if (!data || data.length === 0) continue; // Data Reliability
+
+                const currentAnalysis = {
+                    price: data[data.length - 1].close,
+                    ema9: calculateEMA(data, 9),
+                    ema50: calculateEMA(data, 50),
+                    ema200: calculateEMA(data, 200),
+                    rsi: calculateRSI(data),
+                    fvg: checkFVG(data),
+                    macd: calculateMACD(data),
+                    bb: calculateBollingerBands(data),
+                    buyScore: 0,
+                    sellScore: 0,
+                };
+                
+                // --- TF Scoring Logic ---
+                if (currentAnalysis.rsi !== null) {
+                    if (currentAnalysis.rsi < 35) currentAnalysis.buyScore += 1; // 35 for more signals
+                    else if (currentAnalysis.rsi > 65) currentAnalysis.sellScore += 1; // 65 for more signals
+                }
+                
+                if (currentAnalysis.ema9 && currentAnalysis.ema50) {
+                    if (currentAnalysis.ema9 > currentAnalysis.ema50) currentAnalysis.buyScore += 1;
+                    else if (currentAnalysis.ema9 < currentAnalysis.ema50) currentAnalysis.sellScore += 1;
+                }
+                
+                if (currentAnalysis.price && currentAnalysis.ema200) {
+                    if (currentAnalysis.price > currentAnalysis.ema200) currentAnalysis.buyScore += 1;
+                    else if (currentAnalysis.price < currentAnalysis.ema200) currentAnalysis.sellScore += 1;
+                }
+                
+                 if (currentAnalysis.fvg.exists) {
+                    if (currentAnalysis.fvg.type === 'Bullish') currentAnalysis.buyScore += 1;
+                    else if (currentAnalysis.fvg.type === 'Bearish') currentAnalysis.sellScore += 1;
+                }
+                
+                if (currentAnalysis.macd) {
+                    if (currentAnalysis.macd.signal === 'Bullish Cross') currentAnalysis.buyScore += 2;
+                    else if (currentAnalysis.macd.signal === 'Bearish Cross') currentAnalysis.sellScore += 2;
+                }
+                
+                if (currentAnalysis.bb) {
+                    if (currentAnalysis.bb.signal === 'Oversold') currentAnalysis.buyScore += 1;
+                    else if (currentAnalysis.bb.signal === 'Overbought') currentAnalysis.sellScore += 1;
+                }
+
+                analysis[tf] = currentAnalysis;
+                globalBuyScore += currentAnalysis.buyScore * weight;
+                globalSellScore += currentAnalysis.sellScore * weight;
+            }
+
+            // 2. Generate Reasoning
+            if (analysis['1h']?.buyScore > analysis['1h']?.sellScore) {
+                reasoning.push(`Long-Term Trend (1h): Biased for BUY.`);
+            } else if (analysis['1h']?.sellScore > analysis['1h']?.buyScore) {
+                reasoning.push(`Long-Term Trend (1h): Biased for SELL.`);
+            } else {
+                reasoning.push(`Long-Term Trend (1h): NEUTRAL.`);
+            }
+            
+            if (analysis['15m']?.macd?.signal === 'Bullish Cross') {
+                reasoning.push(`Mid-Trend (15m): MACD Bullish Crossover.`);
+            } else if (analysis['15m']?.macd?.signal === 'Bearish Cross') {
+                reasoning.push(`Mid-Trend (15m): MACD Bearish Crossover.`);
+            }
+            
+            // Check proximity to S/R
+            const nearestR = findNearestLevel(latestPrice, 'resistance', pivots, fibs);
+            const nearestS = findNearestLevel(latestPrice, 'support', pivots, fibs);
+            if (Math.abs(latestPrice - nearestR) / latestPrice < 0.002) { // Within 0.2% of resistance
+                 reasoning.push(`Price is approaching strong resistance at ${nearestR.toFixed(2)}.`);
+            }
+            if (Math.abs(latestPrice - nearestS) / latestPrice < 0.002) { // Within 0.2% of support
+                 reasoning.push(`Price is approaching strong support at ${nearestS.toFixed(2)}.`);
+            }
+
+            // --- 2.5. NEW: Trap & Reversal Detection Logic ---
+            let trapSignal = 'NONE';
+            
+            // Get Long-Term (LT) and Short-Term (ST) trends/conditions
+            const ltTrend = (analysis['1h'] && analysis['1h'].buyScore > analysis['1h'].sellScore) ? 'BUY' : (analysis['1h'] && analysis['1h'].sellScore > analysis['1h'].buyScore) ? 'SELL' : 'NEUTRAL';
+            const stRSI = analysis['15m'] ? analysis['15m'].rsi : 50; // Use 15m RSI
+            
+            // BEAR TRAP: LT Trend is SELL, but ST RSI is Overbought (sucker's rally)
+            if (ltTrend === 'SELL' && stRSI > 65) {
+                trapSignal = 'BEAR TRAP';
+                reasoning.push('<li class="trap">🔥 AI DETECTS BEAR TRAP: Short-term rally (15m RSI > 65) against long-term (1h) downtrend. Good SELL entry.</li>');
+                globalSellScore += 5; // Add bonus score to SELL
+            }
+            // BULL TRAP: LT Trend is BUY, but ST RSI is Oversold (panic dip)
+            else if (ltTrend === 'BUY' && stRSI < 35) {
+                trapSignal = 'BULL TRAP';
+                reasoning.push('<li class="trap">🔥 AI DETECTS BULL TRAP: Short-term dip (15m RSI < 35) within long-term (1h) uptrend. Good BUY entry.</li>');
+                globalBuyScore += 5; // Add bonus score to BUY
+            }
+
+
+            // 3. Final Signal Decision & Trade Plan
+            let finalSignal, winProb, actionText, stopLoss, takeProfit, entryPrice;
+            const scoreDifference = globalBuyScore - globalSellScore;
+            // *** CHANGE: Made AI more aggressive (was 5) ***
+            const neutralThreshold = 2.5; 
+            
+            entryPrice = latestPrice;
+
+            if (scoreDifference > neutralThreshold) { 
+                finalSignal = 'BUY';
+                // *** CHANGE: Add trap logic to action text ***
+                actionText = (trapSignal === 'BULL TRAP') ? 'TRAP BUY' : 'BUY';
+                winProb = Math.min(95, 50 + scoreDifference * 1.5);
+                
+                stopLoss = findNearestLevel(entryPrice, 'support', pivots, fibs);
+                const risk = entryPrice - stopLoss;
+                takeProfit = entryPrice + (risk * 2.5); // Target R:R ~ 1:2.5
+
+                if(trapSignal !== 'BULL TRAP') { // Don't add default conclusion if trap is detected
+                    reasoning.push(`<li>Conclusion: **BUY** Trade. (Buy: ${globalBuyScore.toFixed(1)}, Sell: ${globalSellScore.toFixed(1)})</li>`);
+                }
+            
+            } else if (scoreDifference < -neutralThreshold) {
+                finalSignal = 'SELL';
+                // *** CHANGE: Add trap logic to action text ***
+                actionText = (trapSignal === 'BEAR TRAP') ? 'TRAP SELL' : 'SELL';
+                winProb = Math.min(95, 50 + Math.abs(scoreDifference) * 1.5);
+                
+                stopLoss = findNearestLevel(entryPrice, 'resistance', pivots, fibs);
+                 const risk = stopLoss - entryPrice;
+                takeProfit = entryPrice - (risk * 2.5); // Target R:R ~ 1:2.5
+
+                if(trapSignal !== 'BEAR TRAP') { // Don't add default conclusion if trap is detected
+                    reasoning.push(`<li>Conclusion: **SELL** Trade. (Sell: ${globalSellScore.toFixed(1)}, Buy: ${globalBuyScore.toFixed(1)})</li>`);
+                }
+            
+            } else {
+                finalSignal = 'WAIT';
+                actionText = 'WAIT';
+                winProb = 0;
+                stopLoss = 0;
+                takeProfit = 0;
+                reasoning.push(`<li>Conclusion: **WAIT**. Market is indecisive, wait for confirmation.</li>`);
+            }
+            
+            let riskReward = 'N/A';
+            let stopLossDistance = 'N/A';
+            
+            if (finalSignal !== 'WAIT' && stopLoss > 0) {
+                 const riskAmount = Math.abs(entryPrice - stopLoss);
+                 const rewardAmount = Math.abs(takeProfit - entryPrice);
+                 if(riskAmount > 0.01) { // Avoid division by zero
+                    riskReward = `1 : ${(rewardAmount / riskAmount).toFixed(1)}`;
+                 }
+                 stopLossDistance = (Math.abs(entryPrice - stopLoss) / entryPrice * 100).toFixed(2) + '%';
+            }
+            
+            return {
+                signal: finalSignal,
+                action: actionText,
+                price: latestPrice,
+                winProbability: winProb.toFixed(0),
+                reasoning: reasoning, // This is now an array of HTML strings
+                plan: {
+                    entry: entryPrice.toFixed(2),
+                    stopLoss: stopLoss.toFixed(2),
+                    takeProfit: takeProfit.toFixed(2),
+                    riskReward: riskReward, 
+                    stopLossDistance: stopLossDistance,
+                },
+                indicators: analysis,
+                pivots: pivots,
+                fibs: fibs,
+            };
+        }
+
+        // --- Display and Refresh Functions ---
+        
+        // Populate Pivot Table
+        function createPivotTable(pivots) {
+            if (!pivots || Object.keys(pivots).length === 0) return '<p class="log-details">Loading...</p>';
+            let tableHTML = `
+                <div class="data-table-wrapper">
+                <table class="data-table">
+                    <tbody>
+                        <tr><td class="level-r">Resistance 3 (R3)</td><td class="level-r">${pivots.R3.toFixed(2)}</td></tr>
+                        <tr><td class="level-r">Resistance 2 (R2)</td><td class="level-r">${pivots.R2.toFixed(2)}</td></tr>
+                        <tr><td class="level-r">Resistance 1 (R1)</td><td class="level-r">${pivots.R1.toFixed(2)}</td></tr>
+                        <tr><td class="level-p">Pivot Point (P)</td><td class="level-p">${pivots.P.toFixed(2)}</td></tr>
+                        <tr><td class="level-s">Support 1 (S1)</td><td class="level-s">${pivots.S1.toFixed(2)}</td></tr>
+                        <tr><td class="level-s">Support 2 (S2)</td><td class="level-s">${pivots.S2.toFixed(2)}</td></tr>
+                        <tr><td class="level-s">Support 3 (S3)</td><td class="level-s">${pivots.S3.toFixed(2)}</td></tr>
+                    </tbody>
+                </table>
+                </div>`;
+            return tableHTML;
+        }
+        
+        // Populate Fibonacci Table
+        function createFibTable(fibs) {
+            if (!fibs || Object.keys(fibs).length === 0) return '<p class="log-details">Loading...</p>';
+             let tableHTML = `
+                <div class="data-table-wrapper">
+                <table class="data-table">
+                    <tbody>
+                        <tr><td>Level 0% (High)</td><td class="level-r">${fibs['Level 0% (High)'].toFixed(2)}</td></tr>
+                        <tr><td>Level 23.6%</td><td>${fibs['Level 23.6%'].toFixed(2)}</td></tr>
+                        <tr><td>Level 38.2%</td><td>${fibs['Level 38.2%'].toFixed(2)}</td></tr>
+                        <tr><td>Level 50%</td><td class="level-p">${fibs['Level 50%'].toFixed(2)}</td></tr>
+                        <tr><td>Level 61.8%</td><td>${fibs['Level 61.8%'].toFixed(2)}</td></tr>
+                        <tr><td>Level 78.6%</td><td>${fibs['Level 78.6%'].toFixed(2)}</td></tr>
+                        <tr><td>Level 100% (Low)</td><td class="level-s">${fibs['Level 100% (Low)'].toFixed(2)}</td></tr>
+                    </tbody>
+                </table>
+                </div>`;
+            return tableHTML;
+        }
+
+        // Summary Table
+        function createSummaryTable(analysis) {
+            let tableHTML = `
+                <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>TF</th>
+                            <th>RSI</th>
+                            <th>MA Cross</th>
+                            <th>Trend (200)</th>
+                            <th>FVG (SMC)</th>
+                            <th>MACD</th>
+                            <th>BB</th>
+                            <th>Total Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            ALL_INTERVALS.forEach(tf => {
+                const ind = analysis[tf];
+                if (!ind) return; // Data Reliability
+
+                const rsiSignal = (ind.rsi === null) ? 'N/A' : ind.rsi < 35 ? 'BUY' : ind.rsi > 65 ? 'SELL' : 'Neutral';
+                const maSignal = (!ind.ema9 || !ind.ema50) ? 'N/A' : ind.ema9 > ind.ema50 ? 'BUY' : ind.ema9 < ind.ema50 ? 'SELL' : 'Neutral';
+                const trendSignal = (!ind.price || !ind.ema200) ? 'N/A' : ind.price > ind.ema200 ? 'BUY' : ind.price < ind.ema200 ? 'SELL' : 'Neutral';
+                const fvgSignal = ind.fvg.type === 'Neutral' ? 'N/A' : ind.fvg.type;
+                const macdSignal = ind.macd ? ind.macd.signal : 'N/A';
+                const bbSignal = ind.bb ? ind.bb.signal : 'N/A';
+
+                const rsiClass = rsiSignal === 'BUY' ? 'summary-cell-buy' : rsiSignal === 'SELL' ? 'summary-cell-sell' : 'summary-cell-neutral';
+                const maClass = maSignal === 'BUY' ? 'summary-cell-buy' : maSignal === 'SELL' ? 'summary-cell-sell' : 'summary-cell-neutral';
+                const trendClass = trendSignal === 'BUY' ? 'summary-cell-buy' : trendSignal === 'SELL' ? 'summary-cell-sell' : 'summary-cell-neutral';
+                const fvgClass = fvgSignal === 'Bullish' ? 'summary-cell-buy' : fvgSignal === 'Bearish' ? 'summary-cell-sell' : 'summary-cell-neutral';
+                const macdClass = macdSignal === 'Bullish Cross' ? 'summary-cell-buy' : macdSignal === 'Bearish Cross' ? 'summary-cell-sell' : 'summary-cell-neutral';
+                const bbClass = bbSignal === 'Oversold' ? 'summary-cell-buy' : bbSignal === 'Overbought' ? 'summary-cell-sell' : 'summary-cell-neutral';
+                
+                const totalScoreClass = ind.buyScore > ind.sellScore ? 'table-score-buy' : ind.sellScore > ind.buyScore ? 'table-score-sell' : 'table-score-neutral';
+                const totalScoreText = ind.buyScore > ind.sellScore ? `BUY ${ind.buyScore}` : ind.sellScore > ind.buyScore ? `SELL ${ind.sellScore}` : '0 / 0';
+
+
+                tableHTML += `
+                    <tr>
+                        <td>${tf}</td>
+                        <td class="${rsiClass}">${ind.rsi ? ind.rsi.toFixed(2) : 'N/A'}</td>
+                        <td class="${maClass}">${maSignal}</td>
+                        <td class="${trendClass}">${trendSignal}</td>
+                        <td class="${fvgClass}">${fvgSignal}</td>
+                        <td class="${macdClass}">${macdSignal}</td>
+                        <td class="${bbClass}">${bbSignal}</td>
+                        <td class="${totalScoreClass}">${totalScoreText}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `</tbody></table></div>`;
+            return tableHTML;
+        }
+
+        // Main Dashboard Function
+        async function updateDashboard() {
+            document.getElementById('current-price').textContent = `Loading...`;
+            document.getElementById('main-signal').textContent = '...';
+            
+            const result = await generateSmartSignal();
+            
+            if (!result) {
+                document.getElementById('current-price').textContent = `Data Failed!`;
+                return;
+            }
+
+            // --- Notification Logic ---
+            if (result.signal !== 'WAIT' && lastKnownSignal === 'WAIT') {
+                // We have a new signal!
+                showNotification(
+                    `New BTC Signal: ${result.signal} (${result.action})`,
+                    `Entry: ${result.plan.entry} | SL: ${result.plan.stopLoss} | TP: ${result.plan.takeProfit}`
+                );
+            }
+            lastKnownSignal = result.signal; // Update the last known signal
+            // --- End Notification Logic ---
+
+            // Update UI
+            const container = document.getElementById('signal-container');
+            container.classList.remove('signal-buy', 'signal-sell', 'signal-wait', 'signal-buy-pulse', 'signal-sell-pulse', 'signal-wait-pulse');
+            
+            let signalClass = `signal-${result.signal.toLowerCase()}`;
+            let pulseClass = `signal-${result.signal.toLowerCase()}-pulse`;
+            
+            container.classList.add(signalClass, pulseClass);
+            
+            // Live price is updated by WebSocket, but set it here as fallback
+            if (lastPrice === 0) {
+                 document.getElementById('current-price').textContent = `${result.price.toFixed(2)} USDT`;
+            }
+            
+            document.getElementById('main-signal').textContent = result.signal;
+            document.getElementById('signal-action').textContent = result.action;
+            
+            // *** CHANGE: Highlight TRAP action ***
+            const actionEl = document.getElementById('signal-action');
+            if (result.action.includes('TRAP')) {
+                actionEl.style.color = 'var(--color-yellow)';
+                actionEl.textContent = `🔥 ${result.action}`;
+            } else {
+                actionEl.style.color = 'var(--text-primary)'; // Reset to default
+            }
+
+            
+            const probEl = document.getElementById('win-probability');
+            probEl.textContent = (result.signal === 'WAIT') ? 'N/A' : `${result.winProbability}%`;
+            probEl.style.color = (result.winProbability > 60) ? 'var(--color-green-light)' : 'var(--color-yellow)';
+            
+            // Trade Plan
+            document.getElementById('plan-entry').textContent = (result.signal === 'WAIT') ? 'N/A' : `${result.plan.entry} USDT`;
+            document.getElementById('plan-sl').textContent = (result.signal === 'WAIT') ? 'N/A' : `${result.plan.stopLoss} (${result.plan.stopLossDistance})`;
+            document.getElementById('plan-tp').textContent = (result.signal === 'WAIT') ? 'N/A' : `${result.plan.takeProfit}`;
+            document.getElementById('plan-rr').textContent = result.plan.riskReward;
+
+            // Reasoning
+            // *** CHANGE: Join HTML strings instead of simple text ***
+            document.getElementById('reasoning-list').innerHTML = result.reasoning.join('');
+
+            // Indicator Summary Table
+            document.getElementById('indicator-summary-table').innerHTML = createSummaryTable(result.indicators);
+            
+            // Pivot and Fib Tables
+            document.getElementById('pivot-points-table').innerHTML = createPivotTable(result.pivots);
+            document.getElementById('fibonacci-table').innerHTML = createFibTable(result.fibs);
+
+            // Set global variable for Trade Log
+            window.latestTradeSignal = result;
+        }
+
+        // --- Firebase Trade Log Functions ---
+        const getTradeLogsCollectionRef = () => {
+            // Using PRIVATE path as per user data
+            if (!db || !userId) return null; // Check if db/userId are ready
+            return collection(db, `artifacts/${appId}/users/${userId}/trade_logs`);
+        };
+        
+        async function saveTradeLog() {
+            const logsCollection = getTradeLogsCollectionRef();
+            if (!logsCollection || !window.latestTradeSignal) {
+                showModal('Log Not Saved', 'Please wait for Firebase to connect and for an active signal to be available.');
+                return;
+            }
+
+            const signal = window.latestTradeSignal;
+            
+            if (signal.signal === 'WAIT') {
+                showModal('Log Not Saved', '"WAIT" signals cannot be logged for trading.');
+                return;
+            }
+
+            const logData = {
+                timestamp: serverTimestamp(),
+                signal: signal.signal,
+                action: signal.action,
+                entry: signal.plan.entry,
+                stopLoss: signal.plan.stopLoss,
+                takeProfit: signal.plan.takeProfit,
+                winProbability: signal.winProbability,
+                reasoning: JSON.stringify(signal.reasoning), // Save reasoning
+                status: 'active' // Track Win/Loss
+            };
+
+            try {
+                await addDoc(logsCollection, logData);
+                showModal('Success', 'Your trade log has been successfully saved to Firebase!');
+            } catch (e) {
+                console.error("Error adding trade log: ", e);
+                showModal('Error', `Error saving trade log: ${e.message}`);
+            }
+        }
+        
+        // Update Log Status (Win/Loss)
+        async function updateTradeLogStatus(logId, status) {
+            if (!db || !userId) {
+                showModal('Error', 'Firebase connection not ready.');
+                return;
+            }
+            const logDocRef = doc(db, `artifacts/${appId}/users/${userId}/trade_logs`, logId);
+            try {
+                await updateDoc(logDocRef, {
+                    status: status
+                });
+                showModal('Success', `Trade updated as "${status}".`);
+            } catch (e) {
+                console.error("Error updating log: ", e);
+                 showModal('Error', `Error updating log: ${e.message}`);
+            }
+        }
+        // Make it globally accessible for HTML onclick
+        window.updateTradeLogStatus = updateTradeLogStatus;
+
+        // Fetch trade logs
+        function fetchTradeLogs() {
+            const logsCollection = getTradeLogsCollectionRef();
+            if (!logsCollection) {
+                console.warn("Firebase not ready, cannot fetch logs.");
+                return; // Firebase not ready
+            }
+
+            const logsQuery = query(logsCollection);
+
+            onSnapshot(logsQuery, (snapshot) => {
+                let logs = [];
+                let totalTrades = 0;
+                let totalWins = 0;
+                
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    logs.push({ id: doc.id, ...data });
+                    
+                    // Performance Calculation
+                    if (data.status === 'win' || data.status === 'loss') {
+                        totalTrades++;
+                        if (data.status === 'win') {
+                            totalWins++;
+                        }
+                    }
+                });
+                
+                // Update Performance Dashboard
+                document.getElementById('total-trades').textContent = totalTrades;
+                document.getElementById('win-rate').textContent = `${(totalTrades > 0 ? (totalWins / totalTrades) * 100 : 0).toFixed(1)}%`;
+
+                // Display logs
+                displayTradeLogs(logs.sort((a, b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0)));
+            }, (error) => {
+                console.error("Error fetching trade logs: ", error);
+            });
+        }
+
+        // Display trade logs
+        function displayTradeLogs(logs) {
+            const container = document.getElementById('trade-log-history');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            if (logs.length === 0) {
+                container.innerHTML = '<p class="text-center log-details py-4">No trade logs have been saved yet.</p>';
+                return;
+            }
+
+            logs.forEach(log => {
+                const date = log.timestamp ? new Date(log.timestamp.toDate()).toLocaleString('en-US') : 'N/A';
+                let logClass = '';
+                if(log.signal === 'BUY') logClass = 'log-buy-bg';
+                else if(log.signal === 'SELL') logClass = 'log-sell-bg';
+                else if(log.signal === 'WAIT') logClass = 'log-wait-bg';
+
+                let actionsHTML = '';
+                if (log.status === 'active') {
+                    actionsHTML = `
+                        <div class="log-actions">
+                            <button class="btn-base btn-log btn-win" onclick="updateTradeLogStatus('${log.id}', 'win')">Mark as Win</button>
+                            <button class="btn-base btn-log btn-loss" onclick="updateTradeLogStatus('${log.id}', 'loss')">Mark as Loss</button>
+                        </div>
+                    `;
+                } else if (log.status === 'win') {
+                    actionsHTML = `<p class="log-status status-win">Status: Win</p>`;
+                } else if (log.status === 'loss') {
+                     actionsHTML = `<p class="log-status status-loss">Status: Loss</p>`;
+                }
+
+
+                const logElement = `
+                    <div class="trade-log-item">
+                        <div class="trade-log-item-header">
+                            <span class="log-signal-tag ${logClass}">${log.signal} (${log.action})</span>
+                            <span class="log-date">${date}</span>
+                        </div>
+                        <p class="log-details">Entry: ${log.entry} | SL: ${log.stopLoss} | TP: ${log.takeProfit}</p>
+                        ${actionsHTML}
+                    </div>
+                `;
+                container.innerHTML += logElement;
+            });
+        }
+
+        // --- Custom Modal Functions ---
+        function showModal(title, message) {
+            const modal = document.getElementById('custom-modal');
+            if (modal) {
+                document.getElementById('modal-title').textContent = title;
+                document.getElementById('modal-message').textContent = message;
+                modal.style.display = 'flex';
+            } else {
+                // Fallback if modal isn't ready (very early error)
+                console.error(`MODAL: ${title} - ${message}`);
+            }
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // --- Event Listeners ---
+        window.onload = function() {
+            // Attach all event listeners
+            document.getElementById('save-log-btn').addEventListener('click', saveTradeLog);
+            document.getElementById('refresh-btn').addEventListener('click', updateDashboard);
+            document.getElementById('enable-notifications-btn').addEventListener('click', requestNotificationPermission);
+            document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+            document.getElementById('modal-ok-btn').addEventListener('click', closeModal);
+            
+            // --- Start Connections ---
+            connectBinanceSocket(); // Combined WebSocket
+            
+            // --- Initial Data Load ---
+            updateDashboard(); // Initial signal generation
+            
+            // Auto-refresh signal every 30 seconds
+            setInterval(updateDashboard, 30000); 
+            
+            // Check initial notification permission status
+            const notifyBtn = document.getElementById('enable-notifications-btn');
+            if ('Notification' in window) {
+                notificationPermission = Notification.permission;
+                if (notificationPermission === 'granted') {
+                    notifyBtn.textContent = '✔️ Notifications Enabled';
+                    notifyBtn.disabled = true;
+                } else if (notificationPermission === 'denied') {
+                     notifyBtn.textContent = '✖️ Notifications Blocked';
+                    notifyBtn.disabled = true;
+                }
+            } else {
+                if(notifyBtn) notifyBtn.style.display = 'none';
+            }
+        };
+
+    </script>
+</body>
+</html>
